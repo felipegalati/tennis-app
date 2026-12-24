@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placar — Quadra</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #080810;
+    color: #fff;
+    font-family: 'Arial Narrow', Arial, sans-serif;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .main-board {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    width: min(96vw, 1200px);
+    gap: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #1a1a22;
+  }
+
+  /* Header row */
+  .header-name, .header-pts, .header-sets {
+    background: #0d0d16;
+    padding: 10px 20px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #bfbfbf;
+    border-bottom: 1px solid #1a1a22;
+  }
+  .header-pts { text-align: center; min-width: 120px; border-left: 1px solid #1a1a22; }
+  .header-sets { text-align: center; min-width: 240px; border-left: 1px solid #1a1a22; }
+
+  /* Player rows */
+  .player-row {
+    display: contents;
+  }
+
+  .cell-name {
+    background: #0d0d16;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid #111;
+  }
+  .cell-name:last-of-type { border-bottom: none; }
+
+  .serve-ball {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #c8d632;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 0 8px #c8d63288;
+  }
+  .serve-ball.active { opacity: 1; }
+
+  .player-name {
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #e8e8e8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cell-points {
+    background: #0a0a14;
+    border-left: 1px solid #1a1a22;
+    border-bottom: 1px solid #111;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .point-val {
+    font-size: clamp(48px, 7vw, 88px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .point-val.adv {
+    font-size: clamp(24px, 3.5vw, 44px);
+    color: #f5c518;
+  }
+
+  .cell-sets {
+    background: #0a0a14;
+    border-left: 1px solid #1a1a22;
+    border-bottom: 1px solid #111;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .set-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    border-right: 1px solid #111;
+    padding: 14px 8px;
+    gap: 8px;
+  }
+  .set-col:last-child { border-right: none; }
+
+  .set-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #333;
+  }
+
+  .set-game {
+    font-size: clamp(22px, 3.5vw, 46px);
+    font-weight: 700;
+    color: #444;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .set-game.current { color: #fff; }
+  .set-game.won-set { color: #fff; }
+  .set-game.lost-set { color: #333; }
+
+  /* Tiebreak indicator */
+  .tb-label {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(245, 197, 24, 0.6);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .tb-label.show { opacity: 1; }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #222;
+    transition: color 0.3s;
+  }
+  .status-bar.connected { color: #1d9e7544; }
+  .conn-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #e24a4a;
+    transition: background 0.3s;
+  }
+  .conn-dot.ok { background: #1d9e75; }
+
+  /* Match over overlay */
+  .match-over-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,8,16,0.92);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+  }
+  .match-over-overlay.show { display: flex; }
+  .mo-label { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: #444; }
+  .mo-winner { font-size: clamp(40px, 8vw, 96px); font-weight: 800; color: #fff; letter-spacing: 2px; text-transform: uppercase; }
+  .mo-sub { font-size: 16px; letter-spacing: 3px; text-transform: uppercase; color: #1d9e75; margin-top: 8px; }
+  .mo-reset { margin-top: 32px; font-size: 12px; color: #333; letter-spacing: 2px; }
+
+  /* Flash animation on point change */
+  @keyframes pointFlash {
+    0%   { color: #1d9e75; }
+    100% { color: #fff; }
+  }
+  .flash-point { animation: pointFlash 0.6s ease-out forwards; }
+</style>
+</head>
+<body>
+
+<div class="main-board" id="board">
+  <!-- Header -->
+  <div class="header-name">Jogador</div>
+  <div class="header-pts">Pontos</div>
+  <div class="header-sets" id="setsHeader">Sets · Games</div>
+
+  <!-- Player A -->
+  <div class="cell-name" id="nameRowA">
+    <div class="serve-ball active" id="serveA"></div>
+    <div class="player-name" id="nameA">Jogador A</div>
+  </div>
+  <div class="cell-points">
+    <div class="point-val" id="pointA">0</div>
+  </div>
+  <div class="cell-sets" id="setsRowA"></div>
+
+  <!-- Player B -->
+  <div class="cell-name" id="nameRowB">
+    <div class="serve-ball" id="serveB"></div>
+    <div class="player-name" id="nameB">Jogador B</div>
+  </div>
+  <div class="cell-points">
+    <div class="point-val" id="pointB">0</div>
+  </div>
+  <div class="cell-sets" id="setsRowB"></div>
+</div>
+
+<div class="tb-label" id="tbLabel">Tiebreak</div>
+
+<div class="status-bar" id="statusBar">
+  <div class="conn-dot" id="connDot"></div>
+  <span id="statusText">Conectando</span>
+</div>
+
+<div class="match-over-overlay" id="matchOver">
+  <div class="mo-label">Partida encerrada</div>
+  <div class="mo-winner" id="moWinner">Jogador A</div>
+  <div class="mo-sub">Vencedor</div>
+  <div class="mo-reset">Aguardando nova partida...</div>
+</div>
+
+<script>
+const WS_URL = `ws://${location.host}`;
+let prevPoints = ['',''];
+const MAX_SETS = 3;
+
+function buildSetCols(sets, currentGames, playerIdx) {
+  // Build columns: one per historical set + one for current game
+  const cols = [];
+
+  sets.forEach((set, si) => {
+    const myG = set[playerIdx];
+    const theirG = set[1 - playerIdx];
+    const won = myG > theirG;
+    cols.push({ label: `Set ${si + 1}`, value: myG, cls: won ? 'won-set' : 'lost-set' });
+  });
+
+  // Current set (games)
+  cols.push({ label: 'Game', value: currentGames[playerIdx], cls: 'current' });
+
+  // Pad to fixed width
+  while (cols.length < MAX_SETS + 1) cols.unshift({ label: '', value: '', cls: '' });
+
+  return cols.map(c => `
+    <div class="set-col">
+      <div class="set-label">${c.label}</div>
+      <div class="set-game ${c.cls}">${c.value}</div>
+    </div>
+  `).join('');
+}
+
+function renderState(s) {
+  ['A','B'].forEach((p, i) => {
+    document.getElementById(`name${p}`).textContent = s.players[i];
+    document.getElementById(`serve${p}`).classList.toggle('active', s.serving === i);
+
+    // Background color on the name row
+    if (s.colors && s.colors[i]) document.getElementById(`nameRow${p}`).style.background = s.colors[i];
+
+    const ptEl = document.getElementById(`point${p}`);
+    if (s.points[i] !== prevPoints[i]) {
+      ptEl.classList.remove('flash-point');
+      void ptEl.offsetWidth;
+      ptEl.classList.add('flash-point');
+    }
+    ptEl.textContent = s.points[i];
+    ptEl.className = 'point-val' + (s.points[i] === 'Adv' ? ' adv' : '');
+
+    document.getElementById(`setsRow${p}`).innerHTML = buildSetCols(s.sets, s.games, i);
+  });
+
+  prevPoints = [...s.points];
+  document.getElementById('tbLabel').classList.toggle('show', s.tiebreak);
+
+  // Match over
+  const mo = document.getElementById('matchOver');
+  if (s.matchOver) {
+    document.getElementById('moWinner').textContent = s.players[s.winner];
+    mo.classList.add('show');
+  } else {
+    mo.classList.remove('show');
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    document.getElementById('connDot').classList.add('ok');
+    document.getElementById('statusBar').classList.add('connected');
+    document.getElementById('statusText').textContent = 'Ao vivo';
+  };
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'state') renderState(msg.data);
+  };
+  ws.onclose = () => {
+    document.getElementById('connDot').classList.remove('ok');
+    document.getElementById('statusBar').classList.remove('connected');
+    document.getElementById('statusText').textContent = 'Reconectando...';
+    setTimeout(connect, 2000);
+  };
+  ws.onerror = () => ws.close();
+}
+connect();
+</script>
+</body>
+</html>

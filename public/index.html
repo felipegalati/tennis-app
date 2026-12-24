@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tennis Score — Início</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f12;
+    color: #fff;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 32px;
+  }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; letter-spacing: -0.5px; }
+  p  { font-size: 13px; color: #555; }
+  .cards { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 380px; }
+  .card {
+    display: flex; flex-direction: column; gap: 4px;
+    background: #1a1a1e;
+    border: 1px solid #222;
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .card:hover { background: #222; border-color: #333; }
+  .card-title { font-size: 15px; font-weight: 500; color: #fff; }
+  .card-url   { font-size: 12px; font-family: monospace; color: #555; }
+  .card-desc  { font-size: 12px; color: #444; margin-top: 2px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+  .dot-green  { background: #1d9e75; }
+  .dot-blue   { background: #378ADD; }
+  .dot-amber  { background: #BA7517; }
+</style>
+</head>
+<body>
+<div style="text-align:center">
+  <h1>🎾 Tennis Score</h1>
+  <p style="margin-top:6px">Sistema de placar ao vivo</p>
+</div>
+<div class="cards">
+  <a class="card" href="/control">
+    <div class="card-title"><span class="dot dot-green"></span>Controlador</div>
+    <div class="card-url">/control</div>
+    <div class="card-desc">Abra no celular, tablet ou PC para controlar os pontos</div>
+  </a>
+  <a class="card" href="/display">
+    <div class="card-title"><span class="dot dot-amber"></span>Painel da quadra</div>
+    <div class="card-url">/display</div>
+    <div class="card-desc">Tela grande para TV ou monitor HDMI na quadra</div>
+  </a>
+  <a class="card" href="/overlay">
+    <div class="card-title"><span class="dot dot-blue"></span>Overlay OBS</div>
+    <div class="card-url">/overlay</div>
+    <div class="card-desc">Use como Browser Source no OBS (fundo transparente)</div>
+  </a>
+</div>
+<p>Todos os dispositivos devem estar na mesma rede Wi-Fi</p>
+</body>
+</html>

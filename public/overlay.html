@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Overlay — Placar Tênis</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: transparent;
+    overflow: hidden;
+    width: 1920px;
+    height: 1080px;
+    font-family: 'Arial Narrow', Arial, sans-serif;
+  }
+
+  /* Scoreboard positioned bottom-left, TV-style */
+  .scoreboard {
+    position: absolute;
+    bottom: 48px;
+    left: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: stretch;
+    height: 46px;
+    border-radius: 4px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .score-row.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .score-row:nth-child(2) { transition-delay: 0.06s; }
+
+  .player-name {
+    background: rgba(10, 10, 14, 0.88);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    min-width: 220px;
+    text-transform: uppercase;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .serve-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f5c518;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .serve-indicator.active { opacity: 1; }
+
+  .point-score {
+    background: rgba(20, 20, 28, 0.92);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+    width: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid rgba(255,255,255,0.06);
+    letter-spacing: 0.5px;
+  }
+  .point-score.adv {
+    color: #f5c518;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .set-scores {
+    background: rgba(14, 14, 20, 0.88);
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 4px;
+    border-left: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .set-num {
+    color: rgba(255,255,255,0.5);
+    font-size: 18px;
+    font-weight: 600;
+    width: 36px;
+    text-align: center;
+    transition: color 0.3s;
+  }
+  .set-num.current { color: #fff; }
+  .set-num.won { color: #fff; }
+
+  .divider {
+    width: 2px;
+    height: 32px;
+    background: rgba(255,255,255,0.07);
+    margin: 0 2px;
+  }
+
+  /* Tiebreak label */
+  .tiebreak-tag {
+    position: absolute;
+    bottom: -18px;
+    left: 0;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(245, 197, 24, 0.8);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .tiebreak-tag.show { opacity: 1; }
+
+  /* Match over banner */
+  .match-over {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: rgba(10, 10, 14, 0.94);
+    border: 1px solid rgba(29, 158, 117, 0.5);
+    border-radius: 12px;
+    padding: 32px 56px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.6s, transform 0.6s;
+    pointer-events: none;
+  }
+  .match-over.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .match-over-label {
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 8px;
+  }
+  .match-over-winner {
+    font-size: 36px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .match-over-sub {
+    font-size: 13px;
+    color: rgba(29, 158, 117, 0.8);
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+
+  /* Score change flash */
+  @keyframes flash {
+    0%   { background: rgba(29, 158, 117, 0.3); }
+    100% { background: rgba(20, 20, 28, 0.92); }
+  }
+  .flash { animation: flash 0.5s ease-out forwards; }
+</style>
+</head>
+<body>
+
+<div class="scoreboard" id="scoreboard">
+  <div class="score-row" id="rowA">
+    <div class="player-name" id="nameA">
+      <div class="serve-indicator active" id="serveA"></div>
+      Jogador A
+    </div>
+    <div class="point-score" id="pointA">0</div>
+    <div class="set-scores" id="setsA"></div>
+  </div>
+  <div class="score-row" id="rowB">
+    <div class="player-name" id="nameB">
+      <div class="serve-indicator" id="serveB"></div>
+      Jogador B
+    </div>
+    <div class="point-score" id="pointB">0</div>
+    <div class="set-scores" id="setsB"></div>
+  </div>
+  <div class="tiebreak-tag" id="tbTag">Tiebreak</div>
+</div>
+
+<div class="match-over" id="matchOverEl">
+  <div class="match-over-label">Partida encerrada</div>
+  <div class="match-over-winner" id="matchWinner"></div>
+  <div class="match-over-sub">Vencedor</div>
+</div>
+
+<script>
+const WS_URL = `ws://${location.host}`;
+let prevPoints = ['0','0'];
+
+function renderSets(sets, playerIdx, elId) {
+  const el = document.getElementById(elId);
+  if (sets.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = sets.map((set, si) => {
+    const myGames = set[playerIdx];
+    const won = playerIdx === 0 ? set[0] > set[1] : set[1] > set[0];
+    const classes = ['set-num', won ? 'won' : ''].join(' ').trim();
+    const divider = si > 0 ? '<div class="divider"></div>' : '';
+    return divider + `<div class="${classes}">${myGames}</div>`;
+  }).join('');
+}
+
+function renderState(s) {
+  // Show rows
+  document.getElementById('rowA').classList.add('show');
+  document.getElementById('rowB').classList.add('show');
+
+  ['A','B'].forEach((p, i) => {
+    // Name
+    const nameEl = document.getElementById(`name${p}`);
+    const serveEl = document.getElementById(`serve${p}`);
+    nameEl.childNodes[nameEl.childNodes.length - 1].textContent = ' ' + s.players[i];
+    serveEl.classList.toggle('active', s.serving === i);
+
+    // Background color
+    if (s.colors && s.colors[i]) nameEl.style.background = s.colors[i];
+
+    // Points — flash on change
+    const ptEl = document.getElementById(`point${p}`);
+    if (s.points[i] !== prevPoints[i]) {
+      ptEl.classList.remove('flash');
+      void ptEl.offsetWidth;
+      ptEl.classList.add('flash');
+    }
+    ptEl.textContent = s.points[i];
+    ptEl.className = 'point-score' + (s.points[i] === 'Adv' ? ' adv' : '');
+
+    // Current game score inside sets area
+    renderSets(s.sets, i, `sets${p}`);
+
+    // Append current game to set display
+    const setsEl = document.getElementById(`sets${p}`);
+    if (setsEl.innerHTML) {
+      setsEl.innerHTML += '<div class="divider"></div>';
+    }
+    setsEl.innerHTML += `<div class="set-num current">${s.games[i]}</div>`;
+  });
+
+  prevPoints = [...s.points];
+
+  // Tiebreak tag
+  document.getElementById('tbTag').classList.toggle('show', s.tiebreak);
+
+  // Match over
+  const matchEl = document.getElementById('matchOverEl');
+  if (s.matchOver) {
+    document.getElementById('matchWinner').textContent = s.players[s.winner];
+    matchEl.classList.add('show');
+  } else {
+    matchEl.classList.remove('show');
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(WS_URL);
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'state') renderState(msg.data);
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+  ws.onerror = () => ws.close();
+}
+connect();
+</script>
+</body>
+</html>
